@@ -1,65 +1,121 @@
 # Student Management System
 
-A full-stack student management application with a REST API and a responsive web frontend. The frontend uses the existing backend API and MongoDB database; it does not create a separate data store.
+A locally run full-stack application for managing student records. The React frontend uses the existing Express API and MongoDB database; it does not create a separate data store or deploy to a hosting service.
 
-## Technology
+## Features
 
-- Backend: Node.js, Express 5, MongoDB, and Mongoose
-- Authentication: JWT access/refresh tokens and bcrypt password hashing
-- Validation and security: Express Validator, Helmet, rate limiting, MongoDB sanitization, and XSS protection
-- Frontend: React, TypeScript, Vite, and React Router
+- Home, account registration, and login pages
+- JWT-protected student dashboard
+- Student listing, add, edit, and delete
+- Name search, pagination, and marks sorting (highest first)
+- Success and error feedback, plus logout
+
+## Technologies
+
+- **Frontend:** React, TypeScript, Vite, React Router
+- **Backend:** Node.js, Express, Mongoose, MongoDB
+- **Authentication:** JWT access/refresh tokens and bcrypt password hashing
+- **Validation/security:** Express Validator, Helmet, rate limiting, MongoDB sanitization, and XSS protection
+
+## Project layout
+
+```text
+Student_API/
+├── client/                 # React + TypeScript frontend
+│   └── src/
+│       ├── api/            # Calls to the existing backend API
+│       ├── auth/           # Login state and token handling
+│       ├── components/     # Shared UI and student form
+│       └── pages/          # Home, registration, login, and dashboard
+├── controllers/            # Backend request handlers
+├── middleware/             # JWT authentication and security middleware
+├── models/                  # Mongoose User and Student schemas
+├── routes/                  # Authentication and student API routes
+├── server.js                # Express setup and MongoDB connection
+├── package.json             # Backend and combined development scripts
+└── DEMO_GUIDE.md            # Demonstration walkthrough and viva questions
+```
 
 ## Requirements
 
 - Node.js and npm
-- MongoDB connection string
+- MongoDB Community installed and running locally
 
-## Configure the backend
+## Local setup
 
-Create a local `.env` file in the project root. Do not commit this file. Set the values for your environment:
+### 1. Configure the backend environment
+
+Create a `.env` file in the project root and set these values for your local setup. Keep the existing MongoDB URI if it points to the database containing your project records.
 
 ```env
 PORT=3001
-MONGO_URI=<your MongoDB connection string>
+MONGO_URI=<your existing local MongoDB connection string>
 JWT_SECRET=<a strong random secret>
 JWT_REFRESH_SECRET=<a different strong random secret>
 ```
 
-Keep actual credentials and secrets only in your local environment or secret manager.
+Do not commit `.env` or paste secrets into frontend environment files. The root `.gitignore` excludes `.env` files.
 
-## Install and run
+### 2. Start MongoDB
 
-Install and start the backend from the project root:
+If MongoDB Community is installed through Homebrew:
+
+```bash
+brew services start mongodb-community
+brew services list | grep mongodb-community
+```
+
+The backend connects to the database named in `MONGO_URI`. It does not seed, clear, or replace student records.
+
+### 3. Install dependencies
+
+Run these commands from the project root:
 
 ```bash
 npm install
-npm run dev
+npm --prefix client install
 ```
 
-In a second terminal, install and start the frontend:
+### 4. Start the frontend and backend
+
+From the project root:
 
 ```bash
-cd client
-npm install
-npm run dev
+npm run dev:all
 ```
 
-Open the local URL printed by Vite. In development, Vite proxies `/api` requests to `http://localhost:3001`. To use another backend address, set `VITE_BACKEND_URL` in `client/.env.local`. For a separately hosted API, set `VITE_API_BASE_URL` to its `/api` URL.
+Open [http://localhost:5173](http://localhost:5173). The backend listens on port `3001`; Vite serves the frontend on port `5173` and proxies `/api` requests to `http://localhost:3001`.
 
-To create a production frontend build:
+Stop both development processes with **Ctrl+C** in the terminal running `dev:all`. If the backend is already running separately, stop it in its own terminal before starting `dev:all`; otherwise port `3001` may already be occupied.
+
+To run the applications in separate terminals instead:
 
 ```bash
-cd client
-npm run build
+# Terminal 1, project root
+npm run dev
+
+# Terminal 2, project root
+npm --prefix client run dev
 ```
 
-## Application features
+For a production frontend build:
 
-- Public home page, account registration, and login
-- JWT-protected student dashboard with add, edit, and delete actions
-- Name search, pagination, and marks-descending sort
-- Success and error feedback, plus logout
+```bash
+npm --prefix client run build
+```
 
-Registration and login use the existing `/api/auth/register` and `/api/auth/login` endpoints. Student routes under `/api/students` require a bearer access token. The frontend uses the existing refresh-token endpoint when needed. Tokens are held in tab-scoped session storage and cleared on logout.
+## API overview
 
-The current student-list API supports `page`, `limit`, name `search`, and `sort=marks` (highest marks first). No other sort fields are currently supported.
+- `POST /api/auth/register` — create an account
+- `POST /api/auth/login` — sign in and receive JWT tokens
+- `POST /api/auth/refresh` — request a new access token
+- `/api/students` — protected student list and create endpoints
+- `/api/students/:id` — protected read, update, and delete endpoints
+
+Student listing accepts `page`, `limit`, `search`, and `sort=marks`. The current backend supports name search and marks-descending sorting; it does not currently offer other sort fields.
+
+## Authentication notes
+
+Student API requests use a bearer access token. The frontend stores access and refresh tokens in tab-scoped `sessionStorage`, refreshes the access token when needed, and clears stored tokens on logout. The backend currently issues access tokens for 7 days and refresh tokens for 30 days. Logout clears this browser tab's tokens; it does not revoke a JWT already issued by the backend.
+
+For a guided walkthrough, database/API explanations, troubleshooting tips, and viva questions, see [DEMO_GUIDE.md](./DEMO_GUIDE.md).
