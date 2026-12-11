@@ -11,6 +11,6 @@ The React/Vite frontend is isolated in `client/` and uses the existing Express A
 
 The public home page, registration, and login are at `/`, `/register`, and `/login`; the authenticated directory is at `/students`. Registration uses the existing `/api/auth/register` route, and a newly registered user then signs in through `/api/auth/login`.
 
-Vite proxies `/api` requests to `http://localhost:3001`. To use another backend address in development, set `VITE_BACKEND_URL` in `client/.env.local`. For a deployment where the API is served from another origin, set `VITE_API_BASE_URL` to the API prefix (for example, `https://api.example.com/api`).
+When running locally without an override, Vite proxies `/api` requests to `http://localhost:3001`. Set `VITE_BACKEND_URL` to the backend origin (scheme and host, without `/api`) when using a different backend; the frontend sends API requests to its `/api` path. For Vercel, set `VITE_BACKEND_URL` to the deployed backend origin. `VITE_API_BASE_URL` remains available as an override when the full API prefix is needed (for example, `https://api.example.com/api`). Do not use a localhost URL for a production deployment.
 
 Student routes use the existing bearer-token authentication and refresh endpoints. Tokens are held in tab-scoped `sessionStorage` and cleared on logout. The directory uses the existing server-side page, limit, name-search, and marks-descending sort parameters. No extra sort fields are sent because the backend does not currently support them.
