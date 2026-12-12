@@ -7,12 +7,7 @@ import type {
   StudentSort,
 } from "../types";
 
-const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
-const configuredBackendUrl = import.meta.env.VITE_BACKEND_URL?.trim().replace(/\/+$/, "");
-const backendApiBase = configuredBackendUrl
-  ? `${configuredBackendUrl}${/\/api$/i.test(configuredBackendUrl) ? "" : "/api"}`
-  : "/api";
-const API_BASE = (configuredApiBase || backendApiBase).replace(/\/+$/, "");
+const API_BASE = "/api";
 const ACCESS_TOKEN_KEY = "student-api.access-token";
 const REFRESH_TOKEN_KEY = "student-api.refresh-token";
 

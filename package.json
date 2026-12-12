@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "dev:all": "concurrently --kill-others --names backend,frontend \"npm run dev\" \"npm --prefix client run dev\""
+    "dev:all": "concurrently --kill-others --names backend,frontend \"npm run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix client run build"
   },
   "keywords": [],
   "author": "",

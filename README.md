@@ -1,6 +1,6 @@
 # Student Management System
 
-A locally run full-stack application for managing student records. The React frontend uses the existing Express API and MongoDB database; it does not create a separate data store or deploy to a hosting service.
+A full-stack application for managing student records. The React frontend uses the existing Express API and MongoDB database; it does not create a separate data store.
 
 ## Features
 
@@ -31,8 +31,10 @@ Student_API/
 ├── middleware/             # JWT authentication and security middleware
 ├── models/                  # Mongoose User and Student schemas
 ├── routes/                  # Authentication and student API routes
+├── api/                     # Vercel Function entry points
 ├── server.js                # Express setup and MongoDB connection
 ├── package.json             # Backend and combined development scripts
+├── vercel.json              # Vercel build, API, and SPA routing configuration
 └── DEMO_GUIDE.md            # Demonstration walkthrough and viva questions
 ```
 
@@ -101,8 +103,18 @@ npm --prefix client run dev
 For a production frontend build:
 
 ```bash
-npm --prefix client run build
+npm run build
 ```
+
+## Deploy frontend and backend together on Vercel
+
+The repository is configured for one Vercel project rooted at the repository root. Vercel builds the React app from `client/` into `client/dist`, serves it as the frontend, and runs the existing Express app as a serverless function for `/api` requests. Client-side routes fall back to the SPA entry point. `/api/health` checks that the function is responding and does not require MongoDB; registration, login, and student API requests connect to MongoDB.
+
+1. Import this repository into Vercel and keep the project root set to the repository root (not `client/`).
+2. In the Vercel project settings, add `MONGO_URI`, `JWT_SECRET`, and `JWT_REFRESH_SECRET` for each environment you will use. Use the existing database URI and secret values; never add them to source code or `VITE_*` variables.
+3. Deploy through Vercel when you are ready. The frontend calls the same deployment origin at `/api`; no separate frontend or backend URL is required.
+
+Vercel Functions require a reachable MongoDB service. The Vercel Hobby plan may cover hosting within its current usage limits, but usage beyond those limits and MongoDB hosting may incur charges; confirm provider pricing for your accounts.
 
 ## API overview
 

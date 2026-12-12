@@ -3,23 +3,30 @@ const { app, connectToDatabase } = require("../server");
 
 module.exports = async function handler(req, res) {
     try {
-        await connectToDatabase();
-
         const requestUrl = new URL(req.url || "/", "http://localhost");
         const apiPath = requestUrl.searchParams.get("__api_path");
+        let apiRequestPath = requestUrl.pathname;
 
         if (apiPath !== null) {
             requestUrl.searchParams.delete("__api_path");
-            req.url = `/api${apiPath ? `/${apiPath}` : ""}${requestUrl.search}`;
-        } else if (!requestUrl.pathname.startsWith("/api")) {
-            req.url = `/api${requestUrl.pathname}${requestUrl.search}`;
+            apiRequestPath = `/api${apiPath ? `/${apiPath}` : ""}`;
+            req.url = `${apiRequestPath}${requestUrl.search}`;
+        } else if (!apiRequestPath.startsWith("/api")) {
+            apiRequestPath = `/api${apiRequestPath}`;
+            req.url = `${apiRequestPath}${requestUrl.search}`;
+        }
+
+        if (apiRequestPath !== "/api/health") {
+            await connectToDatabase();
         }
 
         return app(req, res);
 
     } catch (error) {
-        console.error("MongoDB connection error:", error.message);
-        console.error("Error name:", error.name);
+        console.error(
+            "MongoDB connection error:",
+            error instanceof Error ? error.name : "UnknownError"
+        );
 
         res.statusCode = 503;
         res.setHeader("Content-Type", "application/json");

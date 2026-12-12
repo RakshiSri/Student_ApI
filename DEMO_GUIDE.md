@@ -47,6 +47,8 @@ The browser uses `http://localhost:5173`. Vite forwards API calls to the backend
 The backend is organized around:
 
 - `server.js` — configures Express, security middleware, routes, and the MongoDB connection.
+- `api/` — exposes the existing Express app as a Vercel Function for `/api` requests.
+- `vercel.json` — builds the Vite frontend and serves client-side routes through its SPA entry point.
 - `routes/` — maps HTTP methods and paths to handlers, and applies authentication to student routes.
 - `controllers/` — implements registration, login, token refresh, and student operations.
 - `middleware/` — verifies JWT bearer tokens before protected requests.
@@ -54,11 +56,11 @@ The backend is organized around:
 
 ### MongoDB connection
 
-The backend reads `MONGO_URI` from the root `.env` file and connects with Mongoose before it begins listening for requests. MongoDB must be running locally, and `MONGO_URI` must point to the existing database you intend to demonstrate. The application does not create a replacement database, reset records, or seed sample students automatically.
+The backend reads `MONGO_URI` from the root `.env` file locally, and connects with Mongoose before it begins listening for requests. On Vercel, it reads the same variable from project environment settings and connects when handling registration, login, and student API requests. `/api/health` checks that the function is responding without requiring MongoDB. MongoDB must be reachable in the chosen environment, and the URI must point to the existing database you intend to use. The application does not create a replacement database, reset records, or seed sample students automatically.
 
 ## 4. REST API and authentication
 
-The frontend sends HTTP requests to the existing API:
+The frontend sends HTTP requests to the existing API. `/health` remains available for local checks and is mapped to `/api/health` on Vercel:
 
 | Method and path | Purpose | Authentication |
 | --- | --- | --- |
@@ -71,6 +73,7 @@ The frontend sends HTTP requests to the existing API:
 | `PUT /api/students/:id` | Replace a student's details | Bearer access token |
 | `PATCH /api/students/:id` | Update selected student fields | Bearer access token |
 | `DELETE /api/students/:id` | Delete a student | Bearer access token |
+| `GET /api/health` | Check API availability (also available as `/health`) | No |
 
 The student-list endpoint supports:
 
@@ -135,7 +138,11 @@ npm run dev
 npm --prefix client run dev
 ```
 
-## 6. Suggested demonstration sequence
+## 6. Deploying both apps on Vercel
+
+The Vercel project should use the repository root as its project root. Its configuration builds `client/` and deploys the existing Express API through the `api/` function entry point. Set `MONGO_URI`, `JWT_SECRET`, and `JWT_REFRESH_SECRET` in Vercel's project environment-variable settings; never put these values in frontend variables or source files. The deployed frontend calls `/api` on the same Vercel domain. Do not deploy until the intended MongoDB service is reachable from Vercel.
+
+## 7. Suggested demonstration sequence
 
 1. **Introduce the project.** Explain that the React frontend connects to the existing Express REST API and local MongoDB.
 2. **Show the home page.** Point out the available registration and login navigation.
@@ -152,14 +159,15 @@ npm --prefix client run dev
 
 The database may already contain real project records. For the safest demonstration, use only a dedicated test account and a clearly marked student record that you created for the presentation.
 
-## 7. Common problems and solutions
+## 8. Common problems and solutions
 
 | Symptom | Checks and solution |
 | --- | --- |
 | Backend reports MongoDB connection failure | Confirm the MongoDB service is running and `MONGO_URI` points to the intended local database. Restart the backend after changing `.env`. |
 | `EADDRINUSE` or port 3001 is already occupied | Stop the backend already running in its own terminal, then start `npm run dev:all`. Avoid killing a process you cannot identify. |
 | Frontend does not open on port 5173 | Check the Vite terminal for startup errors and make sure no other process is using port 5173. |
-| Frontend cannot reach the API | Confirm the backend is listening on port 3001. The Vite proxy defaults to `http://localhost:3001`; if needed, set `VITE_BACKEND_URL` in `client/.env.local` to the backend origin and restart Vite. Do not put secrets in this frontend setting. |
+| Frontend cannot reach the API locally | Confirm the backend is listening on port 3001. The Vite proxy forwards `/api` to `http://localhost:3001`. |
+| Frontend cannot reach the API on Vercel | Confirm the request uses `/api`, the Vercel API function is deployed, and the three backend environment variables are set in Vercel. Review function logs for MongoDB connectivity errors. |
 | Student page redirects to login or shows an authentication error | Sign in again. An expired or invalid access and refresh token requires a fresh login. |
 | Registration says the email is already registered | Choose an email not already used by an account. |
 | Adding a student fails with a duplicate message | Roll number and email must each be unique in the existing database. Use new demo values. |
@@ -167,7 +175,7 @@ The database may already contain real project records. For the safest demonstrat
 | Changes do not appear in the browser | Confirm the API request succeeded, wait for the table to reload, and check the backend and Vite terminals for errors. |
 | Too many requests response | The backend rate-limits requests. Pause briefly before retrying. |
 
-## 8. Example viva questions and answers
+## 9. Example viva questions and answers
 
 **1. What problem does the project solve?**
 

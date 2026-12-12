@@ -1,6 +1,6 @@
 # Campus Desk
 
-The React/Vite frontend is isolated in `client/` and uses the existing Express API and MongoDB-backed data. It does not create another database or replace backend functionality.
+The React/Vite frontend is in `client/` and uses the existing Express API and MongoDB-backed data. It does not create another database or replace backend functionality.
 
 ## Run the application
 
@@ -11,6 +11,6 @@ The React/Vite frontend is isolated in `client/` and uses the existing Express A
 
 The public home page, registration, and login are at `/`, `/register`, and `/login`; the authenticated directory is at `/students`. Registration uses the existing `/api/auth/register` route, and a newly registered user then signs in through `/api/auth/login`.
 
-When running locally without an override, Vite proxies `/api` requests to `http://localhost:3001`. Set `VITE_BACKEND_URL` to the backend origin (scheme and host, without `/api`) when using a different backend; the frontend sends API requests to its `/api` path. For Vercel, set `VITE_BACKEND_URL` to the deployed backend origin. `VITE_API_BASE_URL` remains available as an override when the full API prefix is needed (for example, `https://api.example.com/api`). Do not use a localhost URL for a production deployment.
+When running locally, Vite proxies `/api` requests to `http://localhost:3001`. In the Vercel deployment, the frontend sends requests to `/api` on the same origin; no backend URL override is used.
 
 Student routes use the existing bearer-token authentication and refresh endpoints. Tokens are held in tab-scoped `sessionStorage` and cleared on logout. The directory uses the existing server-side page, limit, name-search, and marks-descending sort parameters. No extra sort fields are sent because the backend does not currently support them.

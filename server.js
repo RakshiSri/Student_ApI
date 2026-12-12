@@ -14,6 +14,28 @@ const studentRoutes = require("./routes/studentRoutes");
 const authRoutes = require("./routes/authRoutes");
 
 const app = express();
+app.set("trust proxy", process.env.VERCEL ? 1 : false);
+let databaseConnection;
+
+async function connectToDatabase() {
+    if (mongoose.connection.readyState === 1) {
+        return;
+    }
+
+    if (!process.env.MONGO_URI) {
+        throw new Error("MONGO_URI environment variable is required");
+    }
+
+    if (!databaseConnection) {
+        databaseConnection = mongoose.connect(process.env.MONGO_URI)
+            .then(() => undefined)
+            .finally(() => {
+                databaseConnection = undefined;
+            });
+    }
+
+    await databaseConnection;
+}
 
 // --------------------
 // B1: Basic Middleware
@@ -62,11 +84,14 @@ app.use(xss());
 // Health Check
 // --------------------
 
-app.get("/health", (req, res) => {
+const healthCheck = (req, res) => {
     res.status(200).json({
         status: "ok"
     });
-});
+};
+
+app.get("/health", healthCheck);
+app.get("/api/health", healthCheck);
 
 // --------------------
 // B3, B4 and B5: Routes
@@ -74,6 +99,13 @@ app.get("/health", (req, res) => {
 
 app.use("/api/students", studentRoutes);
 app.use("/api/auth", authRoutes);
+
+app.use("/api", (req, res) => {
+    res.status(404).json({
+        success: false,
+        message: "API route not found"
+    });
+});
 
 // --------------------
 // Error Handling
@@ -88,21 +120,24 @@ app.use((err, req, res, next) => {
     });
 });
 
-// --------------------
-// MongoDB Connection
-// --------------------
+module.exports = { app, connectToDatabase };
 
-const PORT = process.env.PORT || 3001;
+if (require.main === module) {
+    const PORT = process.env.PORT || 3001;
 
-mongoose.connect(process.env.MONGO_URI)
-    .then(() => {
-        console.log("MongoDB connected successfully!");
+    connectToDatabase()
+        .then(() => {
+            console.log("MongoDB connected successfully!");
 
-        app.listen(PORT, () => {
-            console.log(`Server running on port ${PORT}`);
+            app.listen(PORT, () => {
+                console.log(`Server running on port ${PORT}`);
+            });
+        })
+        .catch((error) => {
+            console.error(
+                "MongoDB connection failed:",
+                error instanceof Error ? error.name : "Unknown error"
+            );
+            process.exitCode = 1;
         });
-    })
-    .catch((error) => {
-        console.error("MongoDB connection failed:", error.message);
-        process.exit(1);
-    });
+}
